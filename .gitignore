@@ -25,3 +25,8 @@ data/crash.log
 
 # Stray temp clones
 Users*AppData*Temp*/
+
+# Agent files (kept locally, not tracked)
+AGENTS.md
+CLAUDE.md
+.codex/

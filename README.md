@@ -1,113 +1,76 @@
 # Rockfall Riot: HCI AR Game
 
-A Python desktop AR game for a machine learning project. The game uses `assets/background/BG.png` as the playfield background, while the webcam runs only for MediaPipe hand tracking. One raised index finger acts as a light-saber blade to shatter falling rocks, and a fist catches the small Pikmin-style creatures that run out.
+A desktop AR rhythm game where a webcam replaces the controller: an index finger cuts falling rocks, a fist catches the creatures that run out, and an open palm triggers Fever. The gesture classifier reaches 99.38% hold-out accuracy (98.14% ± 1.47% in 5-fold cross-validation) on 807 hand-pose samples.
 
-## Setup
+Team project with Bryson Hung. My part is listed under [What I wrote](#what-i-wrote-vs-what-was-provided).
 
-### macOS / Linux
+**System pipeline (whole project):** each box is one stage, colored by whose commits built it.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python3 -m pip install -r requirements.txt
-python3 main.py
-```
+![Pipeline: webcam, MediaPipe hand landmarks, Random Forest gesture classifier and smoothing feed the game loop; a music file goes through a TCN beat tracker and a rhythm spawner into the same loop; the loop drives scoring, rendering, leaderboard and play analytics](docs/pipeline.svg)
 
-### Windows (PowerShell)
+## Problem
 
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python main.py
-```
+A rhythm game with bare-hand input has to turn noisy per-frame hand landmarks into stable game actions, and it has to place obstacles on the beat of any song the player picks.
 
-On macOS, allow camera access for your terminal app or IDE in **System Settings > Privacy & Security > Camera**. The game will not start unless the camera and hand tracker detect your hand during the hand-check stage.
+## Approach
 
-If settings look correct but OpenCV still reports camera denied, reset macOS Camera permission and approve the prompt again:
+- Hand input comes from MediaPipe Hands, which gives 21 landmarks per frame. The game makes them wrist-relative and scale-normalized (42 values), and a Random Forest classifies them into three gestures. A 9-frame majority vote with a 60% switch rule keeps the mode from flickering. If MediaPipe is unavailable, an OpenCV color tracker takes over.
+- For music, a pretrained TCN beat tracker with DBN decoding returns beat times and strengths, with madmom and librosa as fallbacks. The rhythm spawner turns beats into falling rocks.
+- The game itself is a pygame state machine that runs the screens below, plus scoring (combo, timing judgement, Fever multiplier) and a local leaderboard.
 
-```bash
-tccutil reset Camera
-python3 scripts/check_camera.py
-python3 main.py
-```
+**Game flow (`game/app.py`):** the hand check and the two-step tutorial must pass before play starts.
 
-Depending on how Python was installed, macOS may show the permission entry as **Python**, **Terminal**, VS Code, or Cursor. Enable the app that appears after running the camera check.
+![Game flow: Start, Hand check, Tutorial (cut a rock, catch a runner), Playing with a Paused side state, Gallery if any runners were caught, Results](docs/game_flow.svg)
 
-The app prefers the Mac's built-in camera and skips iPhone Continuity Camera / virtual cameras by default. To see which camera index macOS reports, run:
+## Results
 
-```bash
-python3 scripts/check_camera.py
-```
+**Gesture classifier (`data/gesture_data.csv`):** samples per class, and the hold-out confusion matrix (one Sword frame predicted as Fist).
 
-If your built-in camera is index `1`, start the game with:
+![Left: 367 Sword, 396 Fist, 44 Stop samples. Right: hold-out confusion matrix with 73, 79 and 9 correct and one Sword sample predicted as Fist](docs/gesture_results.png)
 
-```bash
-ARFN_CAMERA_INDEX=1 python3 main.py
-```
+| Gesture classifier (Random Forest, 100 trees) | Value |
+|---|---|
+| Hold-out accuracy, stratified 80/20 split (n = 162) | 99.38% |
+| 5-fold stratified cross-validation | 98.14% ± 1.47% |
+| F1 (Sword / Fist / Stop) | 0.9932 / 0.9937 / 1.0000 |
 
-You can test a specific index first:
+| Perception latency per frame | Mean |
+|---|---|
+| Camera capture | 19.62 ms |
+| Hand tracking and inference | 13.69 ms |
+| End-to-end (median 31.98 ms, p95 45.23 ms) | 33.30 ms (about 30 FPS) |
+
+Classifier numbers: `python scripts/evaluate_model.py`. Latency numbers: `scripts/benchmark_fps.py`, as reported in `scripts/build_report_v2.py`, measured headless with no hand in view on the MediaPipe Tasks backend. `docs/make_gesture_figure.py` draws the figure.
+
+## How to run
 
 ```bash
-python3 scripts/check_camera.py 1
+python3 -m pip install -r requirements.txt && python3 scripts/setup_tcn.py && python3 main.py
 ```
 
-If the window closes unexpectedly, check `data/crash.log`. The MediaPipe/TFLite `GL version`, `XNNPACK delegate`, and `landmark_projection_calculator` lines are warnings, not fatal errors.
+The game needs a webcam. For camera and MediaPipe issues, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
-The app hides noisy native macOS/MediaPipe warnings by default. To debug those logs, run:
+## What I wrote vs what was provided
 
-```bash
-ARFN_SHOW_NATIVE_LOGS=1 python3 main.py
-```
+This was a two-person project. The split below comes from the git history.
 
-## MediaPipe on Python 3.13
+| Who | Work |
+|---|---|
+| Me (Meredith Huang), first version | pygame game loop and state machine (`game/app.py`), webcam capture and built-in camera selection on macOS (`game/camera.py`), MediaPipe hand tracking with rule-based finger gestures and the OpenCV color-tracker fallback (`game/gestures.py`), rocks and runners (`game/entities.py`), rhythm spawner and the first librosa beat/onset analysis (`game/rhythm.py`), scoring with combo, timing judgements and Fever (`game/scoring.py`), leaderboard, UI, audio, and the unit tests in `tests/` |
+| Me, later | hand check, tutorial and play flow with the cut and catch steps, countdown before the music starts, rock speed and runner spawn tuning, dwell-to-select start menu, gameplay constants moved into `game/config.py`, project rename |
+| Bryson Hung | Random Forest gesture classifier (data collection, training, evaluation, `assets/models/gesture_classifier.pkl`), its integration and the gesture smoothing, TCN/madmom/librosa beat-tracking backends, beat pulse mechanics, play analytics radar chart, FPS benchmark, presentation charts and report script |
+| Third party | MediaPipe Hands model (Google); pretrained beat-tracking TCN checkpoints and utilities in `assets/tcn/` from ben-hayes/beat-tracking-tcn |
 
-Recent `mediapipe` builds may expose the newer `mp.tasks` API instead of the older `mp.solutions.hands` API. For real hand tracking with that package shape, download Google's Hand Landmarker model and place it here:
+## Repository layout
 
-```text
-assets/models/hand_landmarker.task
-```
+| Folder | Contents |
+|---|---|
+| `game/` | the game: loop, camera, gestures, rhythm, scoring, UI |
+| `scripts/` | data collection, model training and evaluation, FPS benchmark, TCN setup |
+| `data/` | gesture dataset and evaluation charts |
+| `tests/` | unit tests for gestures, rhythm, scoring, entities, leaderboard, camera selection |
+| `docs/` | diagrams, figure script, troubleshooting |
 
-You can also set `HAND_LANDMARKER_MODEL=/path/to/hand_landmarker.task` before running the game.
+## Course info
 
-```bash
-mkdir -p assets/models
-curl -L -o assets/models/hand_landmarker.task \
-  https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
-```
-
-If MediaPipe cannot initialize on the current Python/macOS combination, the game uses an OpenCV camera-based color hand tracker. It still requires an actual hand in the webcam frame; there is no mouse gameplay fallback.
-
-## Controls
-
-- Index finger: shatter rocks with the light-saber trail.
-- Fist: catch escaping Pikmin-style creatures.
-- Open palm: trigger Fever mode when the gauge is full.
-- Start flow: type your name, run the hand-check stage, complete the cut/catch tutorial, then start the game.
-- Mouse: the game shows a custom cursor, hover glow, and click ripple on clickable buttons.
-- Hand UI: point at a button and hold to activate it. On the start screen, the hand cursor must fill the dwell circle above the hovered button for about 1.5 seconds.
-- Difficulty: choose one of five drop-speed levels on the start screen. The rock drop speed is slowed to one-tenth of the earlier baseline.
-- Buttons: start, start training, pause, resume, restart, choose music, quit.
-- Keyboard shortcuts: `Enter` hand check from the name screen, `Space` start/pause/resume, `M` choose music, `R` restart, `Esc` quit.
-
-The lower-right camera preview shows the webcam feed, hand tracking overlay, and `HAND DETECTED` / `NO HAND` status so players can adjust position and lighting.
-
-The lower-right preview also shows a yellow game-frame box. The bottom of that box is the game's screen bottom, leaving extra camera space below it so the full palm can remain visible while the fingertip reaches the bottom of the playfield.
-
-The on-screen detection box marks the reliable tracking area. If your hand stays outside it or disappears during gameplay for too long, the game pauses and asks you to run Hand Check again.
-
-When the Music button is activated by hand, the game cycles through audio files in `assets/music` instead of opening the OS file picker.
-
-During the tutorial, the player must:
-- cut a practice rock with the index-finger saber
-- catch a practice Pikmin with a fist
-
-## Stages
-
-- Stage 1: image background, webcam hand gesture tracking, hand-check stage, required tutorial, saber trail, rock shattering, UI screens.
-- Stage 2: local music selection and automatic beat/onset analysis for rhythm-based rock spawning.
-- Stage 3: score, combo, timing judgements, Fever multiplier, misses, Pikmin gallery, final grade, leaderboard.
-
-## Notes
-
-The project uses procedural rock and creature graphics, not external game assets. If `librosa` is unavailable or music analysis fails, the game falls back to a default beat pattern. The leaderboard keeps only each player's best score; a new personal high score triggers a confetti celebration. If any creatures are caught, the game shows the gallery before the score screen.
+Machine learning group project (Group 4), Department of Electrical and Computer Engineering, National Yang Ming Chiao Tung University, spring 2026.
