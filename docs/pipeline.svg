@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+    <style>
+      .t { font-size: 14px; font-weight: 600; fill: #222; }
+      .s { font-size: 12px; fill: #555; }
+      .h { font-size: 12px; font-weight: 600; fill: #777; letter-spacing: 0.5px; }
+      .ln { stroke: #555; stroke-width: 1.5; fill: none; }
+      .me { fill: #e9f2fc; stroke: #257de0; stroke-width: 1.5; }
+      .tm { fill: #fbeee5; stroke: #d9661f; stroke-width: 1.5; }
+      .ex { fill: #f2f2f2; stroke: #8a8a8a; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="480" fill="#ffffff"/>
+
+  <text class="h" x="20" y="32">HAND INPUT, EVERY FRAME</text>
+  <rect class="me" x="20" y="45" width="150" height="66" rx="6"/>
+  <text class="t" x="95" y="74" text-anchor="middle">Webcam capture</text>
+  <text class="s" x="95" y="94" text-anchor="middle">OpenCV, camera.py</text>
+
+  <rect class="ex" x="200" y="45" width="170" height="66" rx="6"/>
+  <text class="t" x="285" y="74" text-anchor="middle">MediaPipe Hands</text>
+  <text class="s" x="285" y="94" text-anchor="middle">21 landmarks per hand</text>
+
+  <rect class="tm" x="400" y="45" width="170" height="66" rx="6"/>
+  <text class="t" x="485" y="74" text-anchor="middle">Gesture classifier</text>
+  <text class="s" x="485" y="94" text-anchor="middle">Random Forest, 42-D input</text>
+
+  <rect class="tm" x="600" y="45" width="160" height="66" rx="6"/>
+  <text class="t" x="680" y="74" text-anchor="middle">Smoothing</text>
+  <text class="s" x="680" y="94" text-anchor="middle">9-frame vote, 60% rule</text>
+
+  <path class="ln" d="M170,78 H198" marker-end="url(#a)"/>
+  <path class="ln" d="M370,78 H398" marker-end="url(#a)"/>
+  <path class="ln" d="M570,78 H598" marker-end="url(#a)"/>
+
+  <text class="h" x="20" y="212">MUSIC, ONCE PER TRACK</text>
+  <rect class="ex" x="20" y="225" width="150" height="66" rx="6"/>
+  <text class="t" x="95" y="254" text-anchor="middle">Music file</text>
+  <text class="s" x="95" y="274" text-anchor="middle">mp3 in assets/music</text>
+
+  <rect class="tm" x="200" y="225" width="370" height="66" rx="6"/>
+  <text class="t" x="385" y="254" text-anchor="middle">Beat tracker</text>
+  <text class="s" x="385" y="274" text-anchor="middle">pretrained TCN + DBN, fallback to madmom or librosa</text>
+
+  <rect class="me" x="600" y="225" width="160" height="66" rx="6"/>
+  <text class="t" x="680" y="254" text-anchor="middle">Rhythm spawner</text>
+  <text class="s" x="680" y="274" text-anchor="middle">beats to falling rocks</text>
+
+  <path class="ln" d="M170,258 H198" marker-end="url(#a)"/>
+  <path class="ln" d="M570,258 H598" marker-end="url(#a)"/>
+
+  <rect class="me" x="790" y="45" width="150" height="246" rx="6"/>
+  <text class="t" x="865" y="80" text-anchor="middle">Game loop</text>
+  <text class="s" x="865" y="100" text-anchor="middle">app.py</text>
+  <text class="s" x="865" y="140" text-anchor="middle">index finger:</text>
+  <text class="s" x="865" y="156" text-anchor="middle">saber cuts rocks</text>
+  <text class="s" x="865" y="186" text-anchor="middle">fist:</text>
+  <text class="s" x="865" y="202" text-anchor="middle">catches runners</text>
+  <text class="s" x="865" y="232" text-anchor="middle">open palm:</text>
+  <text class="s" x="865" y="248" text-anchor="middle">triggers Fever</text>
+
+  <path class="ln" d="M760,78 H788" marker-end="url(#a)"/>
+  <path class="ln" d="M760,258 H788" marker-end="url(#a)"/>
+
+  <path class="ln" d="M865,291 V320 H107"/>
+  <path class="ln" d="M107,320 V343" marker-end="url(#a)"/>
+  <path class="ln" d="M302,320 V343" marker-end="url(#a)"/>
+  <path class="ln" d="M497,320 V343" marker-end="url(#a)"/>
+  <path class="ln" d="M692,320 V343" marker-end="url(#a)"/>
+
+  <rect class="me" x="20" y="345" width="175" height="62" rx="6"/>
+  <text class="t" x="107" y="372" text-anchor="middle">Scoring</text>
+  <text class="s" x="107" y="391" text-anchor="middle">combo, timing grade, Fever</text>
+
+  <rect class="me" x="215" y="345" width="175" height="62" rx="6"/>
+  <text class="t" x="302" y="372" text-anchor="middle">Rendering</text>
+  <text class="s" x="302" y="391" text-anchor="middle">pygame, camera preview</text>
+
+  <rect class="me" x="410" y="345" width="175" height="62" rx="6"/>
+  <text class="t" x="497" y="372" text-anchor="middle">Leaderboard</text>
+  <text class="s" x="497" y="391" text-anchor="middle">best score per player</text>
+
+  <rect class="tm" x="605" y="345" width="175" height="62" rx="6"/>
+  <text class="t" x="692" y="372" text-anchor="middle">Play analytics</text>
+  <text class="s" x="692" y="391" text-anchor="middle">radar chart after a run</text>
+
+  <rect class="me" x="20" y="442" width="16" height="16" rx="3"/>
+  <text class="s" x="44" y="455">Meredith's commits</text>
+  <rect class="tm" x="190" y="442" width="16" height="16" rx="3"/>
+  <text class="s" x="214" y="455">Bryson's commits</text>
+  <rect class="ex" x="350" y="442" width="16" height="16" rx="3"/>
+  <text class="s" x="374" y="455">pretrained model or input data</text>
+</svg>
